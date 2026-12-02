@@ -14,16 +14,18 @@ it('o lançamento do parceiro A é visível ao B após recarregar, e quem é de 
     Livewire::actingAs($carlos)->test(StatementPage::class)->set('month', '2026-09')->assertDontSee('Só do Eliel');
 });
 
-it('escrita no item do par é recusada e o item fica idêntico', function () {
+it('o par edita, marca pago e apaga o item do outro, sem restrição', function () {
     [$eliel, $ana] = makeCouple();
     $item = makeEntry($eliel, ['name' => 'Original']);
-    $antes = $item->fresh()->toArray();
 
-    Livewire::actingAs($ana)->test(StatementPage::class)->set('month', '2026-09')->call('togglePaid', $item->id)->assertForbidden();
-    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->set('name', 'Hackeado')->call('save')->assertForbidden();
-    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->call('delete')->assertForbidden();
+    Livewire::actingAs($ana)->test(StatementPage::class)->set('month', '2026-09')->call('togglePaid', $item->id)->assertOk();
+    expect($item->fresh()->paid)->toBeTrue();
 
-    expect($item->fresh()->toArray())->toBe($antes)->and(Entry::count())->toBe(1);
+    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->set('name', 'Editado pela Ana')->call('save')->assertOk();
+    expect($item->fresh()->name)->toBe('Editado pela Ana')->and($item->fresh()->owner_id)->toBe($eliel->id);
+
+    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->call('delete')->assertOk();
+    expect(Entry::count())->toBe(0);
 });
 
 it('cada um lança no seu nome e o outro vê em somente leitura', function () {

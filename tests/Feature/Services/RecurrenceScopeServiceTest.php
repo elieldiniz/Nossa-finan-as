@@ -4,7 +4,6 @@ use App\Models\Entry;
 use App\Services\OpenMonthService;
 use App\Services\RecurrenceScopeService;
 use Carbon\CarbonImmutable;
-use Illuminate\Auth\Access\AuthorizationException;
 
 /** Fixo de R$ 100 de jan a mar, com jan e fev já pagos. */
 function cenarioFixo(): array
@@ -85,15 +84,14 @@ it('excluir "todos" apaga o histórico inteiro', function () {
     expect(Entry::withTrashed()->count())->toBe(0);
 });
 
-it('o par não consegue alterar nem apagar o recorrente do outro', function () {
+it('o par altera e apaga o recorrente do outro', function () {
     [, $ana] = cenarioFixo();
     $entry = Entry::withoutGlobalScopes()->where('month', '2026-02-01')->first();
-    $antes = $entry->fresh()->toArray();
     $this->actingAs($ana);
 
-    expect(fn () => app(RecurrenceScopeService::class)->update($ana, $entry, ['amount_cents' => 1], 'all'))
-        ->toThrow(AuthorizationException::class)
-        ->and(fn () => app(RecurrenceScopeService::class)->delete($ana, $entry, 'all'))
-        ->toThrow(AuthorizationException::class)
-        ->and($entry->fresh()->toArray())->toBe($antes);
+    app(RecurrenceScopeService::class)->update($ana, $entry, ['amount_cents' => 1], 'all');
+    expect($entry->fresh()->amount_cents)->toBe(1);
+
+    app(RecurrenceScopeService::class)->delete($ana, $entry, 'all');
+    expect(Entry::withoutGlobalScopes()->where('recurrence_id', $entry->recurrence_id)->count())->toBe(0);
 });

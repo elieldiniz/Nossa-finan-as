@@ -38,7 +38,8 @@
                 <span class="text-sm font-extrabold">{{ Money::format($bill['amount']) }}</span>
                 @if ($bill['owner_id'] !== null && $bill['owner_id'] !== auth()->id())
                     <span class="text-xs font-semibold text-muted" data-testid="bill-owner">de {{ \Illuminate\Support\Str::before($owners[$bill['owner_id']] ?? 'outra pessoa', ' ') }}</span>
-                @elseif ($view !== 'par')
+                @endif
+                @if ($view !== 'par')
                     <button type="button" wire:click="payBill('{{ $bill['type'] }}', {{ $bill['id'] }}, {{ $bill['month'] ? "'".$bill['month']."'" : 'null' }})" class="nf-chip !min-h-9 !px-3 !text-xs">Pago</button>
                 @endif
             </div>
@@ -51,7 +52,7 @@
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-pos-soft text-pos">✓</span>
                 <span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold line-through">{{ $bill['name'] }}</span><span class="text-xs text-muted">paga · dia {{ \Carbon\Carbon::parse($bill['due'])->format('d/m') }}</span></span>
                 <span class="text-sm font-extrabold">{{ Money::format($bill['amount']) }}</span>
-                @if ($view !== 'par' && ($bill['owner_id'] === null || $bill['owner_id'] === auth()->id()))
+                @if ($view !== 'par')
                     <button type="button" wire:click="unpayBill('{{ $bill['type'] }}', {{ $bill['id'] }}, {{ $bill['month'] ? "'".$bill['month']."'" : 'null' }})" class="nf-chip !min-h-9 !px-3 !text-xs">Desfazer</button>
                 @endif
             </div>

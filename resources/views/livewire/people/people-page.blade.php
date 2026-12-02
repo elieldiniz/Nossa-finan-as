@@ -26,13 +26,13 @@
                         @if ($debt->installments->isNotEmpty())
                             @foreach ($debt->installments as $i)
                                 <div class="flex min-h-11 items-center gap-3 pl-2 text-sm">
-                                    <button type="button" @if($i->paid_month || $readOnly || $debt->owner_id !== auth()->id()) disabled @else wire:click="payInstallment({{ $i->id }})" @endif
+                                    <button type="button" @if($i->paid_month || $readOnly) disabled @else wire:click="payInstallment({{ $i->id }})" @endif
                                             role="checkbox" aria-checked="{{ $i->paid_month ? 'true' : 'false' }}" aria-label="Parcela {{ $i->position }} paga"
                                             class="flex size-6 items-center justify-center rounded-full border-2 {{ $i->paid_month ? 'border-brand bg-brand text-white' : 'border-zinc-300' }}">@if ($i->paid_month)✓@endif</button>
                                     <span class="flex-1">Parcela {{ $i->position }}/{{ $debt->installments->count() }}</span><span class="font-bold">{{ Money::format($i->amount_cents) }}</span>
                                 </div>
                             @endforeach
-                        @elseif (! $readOnly && $debt->owner_id === auth()->id() && ! ($debt->settled_month && $debt->settled_month->format('Y-m') < $monthKey))
+                        @elseif (! $readOnly && ! ($debt->settled_month && $debt->settled_month->format('Y-m') < $monthKey))
                             <button type="button" wire:click="settle({{ $debt->id }})" class="nf-chip mt-1">{{ $debt->settled_month ? 'Quitada ✓' : 'Marcar como quitada' }}</button>
                         @endif
                     </div>

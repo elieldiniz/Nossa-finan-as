@@ -29,16 +29,16 @@ it('o dono exclui um lançamento simples', function () {
     expect(Entry::count())->toBe(0);
 });
 
-it('o par vê mas não edita nem exclui: 403 e o item fica idêntico', function () {
+it('o par edita e exclui o item do outro', function () {
     [$eliel, $ana] = makeCouple();
-    $item = makeEntry($eliel);
-    $antes = $item->fresh()->toArray();
+    $item = makeEntry($eliel, ['name' => 'Original']);
 
-    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->assertSeeHtml('data-testid="readonly-badge"');
-    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->call('save')->assertForbidden();
-    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->call('delete')->assertForbidden();
+    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->assertDontSeeHtml('data-testid="readonly-badge"')
+        ->set('name', 'Mudado')->call('save')->assertOk();
+    expect($item->fresh()->name)->toBe('Mudado');
 
-    expect($item->fresh()->toArray())->toBe($antes);
+    Livewire::actingAs($ana)->test(EditEntry::class, ['entry' => $item])->call('delete')->assertOk();
+    expect(Entry::count())->toBe(0);
 });
 
 it('quem é de fora do casal nem abre o lançamento', function () {

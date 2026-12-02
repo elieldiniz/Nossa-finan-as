@@ -36,7 +36,7 @@
 
     <section class="nf-card p-3" aria-label="Compras do cartão" data-testid="card-lines">
         @forelse ($lines as $line)
-            @php $mineLine = (int) $line->owner_id === auth()->id() && $view !== 'par'; @endphp
+            @php $mineLine = $view !== 'par'; @endphp
             <div class="nf-row" wire:key="line-{{ $line->id }}" data-testid="card-line">
                 <span class="min-w-0 flex-1">
                     <a href="{{ route('entry.show', $line->id) }}" wire:navigate class="block truncate text-sm font-bold">{{ $line->name }}</a>

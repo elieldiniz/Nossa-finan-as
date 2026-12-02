@@ -21,7 +21,7 @@ function compras(User $u, Card $card, string $mes, int $n, int $cents = 1000): v
     }
 }
 
-it('prévia: conta só as compras suas do cartão no escopo e as do parceiro à parte', function () {
+it('prévia: conta as compras do cartão no escopo, de qualquer dono', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     $outro = makeCard($eliel, 'Pagbank');
@@ -31,11 +31,11 @@ it('prévia: conta só as compras suas do cartão no escopo e as do parceiro à 
     compras($eliel, $outro, '2026-09', 5);
     $this->actingAs($eliel);
 
-    expect(cleaner()->preview($eliel, $card, CarbonImmutable::parse('2026-09-01')))->toMatchArray(['count' => 3, 'total' => 3000, 'others' => 4])
-        ->and(cleaner()->preview($eliel, $card, null))->toMatchArray(['count' => 5, 'total' => 4000, 'others' => 4]);
+    expect(cleaner()->preview($eliel, $card, CarbonImmutable::parse('2026-09-01')))->toMatchArray(['count' => 7, 'total' => 7000, 'others' => 0])
+        ->and(cleaner()->preview($eliel, $card, null))->toMatchArray(['count' => 9, 'total' => 8000, 'others' => 0]);
 });
 
-it('exclui só do mês: do cartão certo, do dono certo, sem tocar nos outros meses', function () {
+it('exclui só do mês: do cartão certo, de qualquer dono, sem tocar nos outros meses', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     $outro = makeCard($eliel, 'Pagbank');
@@ -48,10 +48,10 @@ it('exclui só do mês: do cartão certo, do dono certo, sem tocar nos outros me
 
     $r = cleaner()->delete($eliel, $card, CarbonImmutable::parse('2026-09-01'), false);
 
-    expect($r['deleted'])->toBe(3)
-        ->and(Entry::where('card_id', $card->id)->where('owner_id', $eliel->id)->where('month', '2026-09-01')->count())->toBe(0)
+    expect($r['deleted'])->toBe(7)
+        ->and(Entry::where('card_id', $card->id)->where('month', '2026-09-01')->count())->toBe(0)
         ->and(Entry::where('card_id', $card->id)->where('owner_id', $eliel->id)->where('month', '2026-10-01')->count())->toBe(2) // outro mês fica
-        ->and(Entry::where('card_id', $card->id)->where('owner_id', $ana->id)->count())->toBe(4)   // do parceiro fica
+        ->and(Entry::where('card_id', $card->id)->where('owner_id', $ana->id)->count())->toBe(0)    // do parceiro também some
         ->and(Entry::where('card_id', $outro->id)->count())->toBe(5)                                // outro cartão fica
         ->and(Entry::where('name', 'Conta sem cartão')->count())->toBe(1);                           // conta sem cartão fica
 });
@@ -122,7 +122,7 @@ it('desfazer restaura as compras e a regra', function () {
         ->and(Recurrence::first()->ends_on)->toBeNull();
 });
 
-it('desfazer não restaura compra de outro dono', function () {
+it('desfazer restaura também a compra de outro dono', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     compras($ana, $card, '2026-09', 2);
@@ -130,7 +130,7 @@ it('desfazer não restaura compra de outro dono', function () {
     $r = cleaner()->delete($ana, $card, null, false);
 
     $this->actingAs($eliel);
-    expect(cleaner()->undo($eliel, $r['undo']))->toBe(0)->and(Entry::count())->toBe(0);
+    expect(cleaner()->undo($eliel, $r['undo']))->toBe(2)->and(Entry::count())->toBe(2);
 });
 
 it('cartão de outro casal não é acessível (ninguém apaga o que não é do casal)', function () {
@@ -158,16 +158,15 @@ it('todos os cartões: prévia por cartão e exclusão de todos de uma vez (mês
 
     $setembro = CarbonImmutable::parse('2026-09-01');
     expect(cleaner()->previewByCard($eliel, $setembro))->toBe([
-        ['id' => $nubank->id, 'name' => 'Nubank', 'count' => 3, 'total' => 3000],
+        ['id' => $nubank->id, 'name' => 'Nubank', 'count' => 8, 'total' => 8000],
         ['id' => $ouro->id, 'name' => 'Ourocard', 'count' => 2, 'total' => 1000],
     ]);
 
-    expect(cleaner()->delete($eliel, null, $setembro, false)['deleted'])->toBe(5)
-        ->and(Entry::where('owner_id', $eliel->id)->whereNotNull('card_id')->count())->toBe(4)   // outubro do Ourocard fica
-        ->and(Entry::where('owner_id', $ana->id)->count())->toBe(5)                              // do parceiro fica
+    expect(cleaner()->delete($eliel, null, $setembro, false)['deleted'])->toBe(10)
+        ->and(Entry::whereNotNull('card_id')->count())->toBe(4)                                  // outubro do Ourocard fica
         ->and(Entry::where('name', 'Sem cartão')->count())->toBe(1);
 
-    expect(cleaner()->delete($eliel, null, null, false)['deleted'])->toBe(4)->and(Entry::whereNotNull('card_id')->where('owner_id', $eliel->id)->count())->toBe(0);
+    expect(cleaner()->delete($eliel, null, null, false)['deleted'])->toBe(4)->and(Entry::whereNotNull('card_id')->count())->toBe(0);
 });
 
 it('excluir todos os cartões mantendo as compras: viram lançamentos sem cartão (nada some)', function () {

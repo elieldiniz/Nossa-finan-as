@@ -177,7 +177,7 @@ class ValePage extends Component
             'vale' => $v,
             'spends' => $spends->get($v->id, collect()),
             'remaining' => ValeBalance::remaining($v->amount_cents, $spends->get($v->id, collect())->pluck('amount_cents')->all()),
-            'mine' => $v->owner_id === auth()->id(),
+            'mine' => true,
         ]);
 
         return view('livewire.vale.vale-page', [

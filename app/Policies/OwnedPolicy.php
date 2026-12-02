@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Regra do casal (RF-02, RF-03): os dois LEEM tudo do casal; só o DONO altera ou apaga o que é seu.
+ * Regra do casal: os dois leem, editam e apagam tudo do casal, sem distinção de dono (o dono só identifica de quem é o dado).
  */
 class OwnedPolicy
 {
@@ -27,7 +27,7 @@ class OwnedPolicy
 
     public function update(User $user, Model $model): bool
     {
-        return $this->view($user, $model) && (int) $model->owner_id === $user->id;
+        return $this->view($user, $model);
     }
 
     public function delete(User $user, Model $model): bool

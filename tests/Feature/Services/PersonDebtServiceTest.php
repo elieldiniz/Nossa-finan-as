@@ -3,7 +3,6 @@
 use App\Models\PersonDebtInstallment;
 use App\Services\PersonDebtService;
 use Carbon\CarbonImmutable;
-use Illuminate\Auth\Access\AuthorizationException;
 
 it('300 em 3x de 100 com 2 pagas dá 100,00', function () {
     [$eliel] = makeCouple();
@@ -48,12 +47,13 @@ it('sem parcelas permanece até quitar', function () {
     expect($service->balance($pessoa, CarbonImmutable::parse('2027-01-01')))->toBe(0);
 });
 
-it('o par não marca parcela do outro como paga', function () {
+it('o par marca parcela do outro como paga', function () {
     [$eliel, $ana] = makeCouple();
     $this->actingAs($ana);
     $pessoa = makePerson($eliel);
-    $divida = app(PersonDebtService::class)->create($eliel, $pessoa, 'receber', 30000, CarbonImmutable::parse('2026-07-01'), installments: 3);
+    app(PersonDebtService::class)->create($eliel, $pessoa, 'receber', 30000, CarbonImmutable::parse('2026-07-01'), installments: 3);
 
-    expect(fn () => app(PersonDebtService::class)->payInstallment($ana, PersonDebtInstallment::first(), CarbonImmutable::parse('2026-07-01')))
-        ->toThrow(AuthorizationException::class);
+    app(PersonDebtService::class)->payInstallment($ana, PersonDebtInstallment::first(), CarbonImmutable::parse('2026-07-01'));
+
+    expect(PersonDebtInstallment::first()->paid_month)->not->toBeNull();
 });

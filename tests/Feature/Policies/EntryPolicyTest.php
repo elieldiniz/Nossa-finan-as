@@ -3,7 +3,7 @@
 use App\Models\Entry;
 use Illuminate\Support\Facades\Gate;
 
-it('os dois leem, só o dono altera ou apaga', function () {
+it('os dois leem, editam e apagam, qualquer que seja o dono', function () {
     [$eliel, $ana] = makeCouple();
     $item = makeEntry($eliel);
 
@@ -11,8 +11,8 @@ it('os dois leem, só o dono altera ou apaga', function () {
         ->and(Gate::forUser($ana)->allows('view', $item))->toBeTrue()
         ->and(Gate::forUser($eliel)->allows('update', $item))->toBeTrue()
         ->and(Gate::forUser($eliel)->allows('delete', $item))->toBeTrue()
-        ->and(Gate::forUser($ana)->allows('update', $item))->toBeFalse()
-        ->and(Gate::forUser($ana)->allows('delete', $item))->toBeFalse();
+        ->and(Gate::forUser($ana)->allows('update', $item))->toBeTrue()
+        ->and(Gate::forUser($ana)->allows('delete', $item))->toBeTrue();
 });
 
 it('qualquer membro pode criar, inclusive em nome do par', function () {

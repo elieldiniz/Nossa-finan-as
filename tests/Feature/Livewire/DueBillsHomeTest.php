@@ -47,14 +47,15 @@ it('marcar a fatura como paga a tira da lista', function () {
     expect(CardInvoice::where('card_id', $card->id)->where('month', '2026-09-01')->first()->paid)->toBeTrue();
 });
 
-it('o par não marca como paga a conta do outro (403) e na visão do par não há botão', function () {
+it('o par marca como paga a conta do outro; na visão do par não há botão', function () {
     [$eliel, $ana] = makeCouple();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 09:00'));
     $conta = makeEntry($eliel, ['name' => 'Luz', 'due_on' => '2026-10-07']);
 
-    Livewire::actingAs($ana)->test(HomePage::class)->set('month', '2026-10')->call('payBill', 'entry', $conta->id, null)->assertForbidden();
-    expect($conta->fresh()->paid)->toBeFalse();
+    Livewire::actingAs($ana)->test(HomePage::class)->set('month', '2026-10')->assertSee('>Pago</button>', false)->call('payBill', 'entry', $conta->id, null)->assertOk();
+    expect($conta->fresh()->paid)->toBeTrue();
 
+    $outra = makeEntry($eliel, ['name' => 'Água', 'due_on' => '2026-10-08']);
     Livewire::actingAs($eliel)->test(HomePage::class)->set('month', '2026-10')->call('setView', 'par')->assertDontSee('>Pago</button>', false);
 });
 

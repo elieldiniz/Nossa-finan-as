@@ -56,19 +56,19 @@ it('compra parcelada ou todo mês não é excluída direto: o ícone leva à edi
         ->assertSeeHtml('data-testid="line-delete-scope"')->assertDontSeeHtml('data-testid="line-delete"')->assertSee('todo mês');
 });
 
-it('compra do parceiro não mostra editar nem excluir; na visão "Par" nada é editável', function () {
+it('compra do parceiro também mostra editar e excluir; na visão "Par" nada é editável', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     makeEntry($ana, ['card_id' => $card->id, 'name' => 'Da Ana', 'amount_cents' => 1000]);
     makeEntry($eliel, ['card_id' => $card->id, 'name' => 'Do Eliel', 'amount_cents' => 2000]);
 
     $tela = Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09')->assertSee('Da Ana')->assertSee('Do Eliel');
-    expect(substr_count($tela->html(), 'data-testid="line-edit"'))->toBe(1);
+    expect(substr_count($tela->html(), 'data-testid="line-edit"'))->toBe(2);
 
     $tela->call('setView', 'par')->assertDontSeeHtml('data-testid="line-edit"')->assertDontSeeHtml('data-testid="line-delete"');
 });
 
-it('não dá para excluir compra de outro cartão nem a do parceiro por esta tela', function () {
+it('não dá para excluir compra de outro cartão, mas a do parceiro sim', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     $outro = makeCard($eliel, 'Pagbank');
@@ -77,8 +77,8 @@ it('não dá para excluir compra de outro cartão nem a do parceiro por esta tel
 
     $tela = Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09');
     expect(fn () => $tela->call('deleteLine', $doOutro->id))->toThrow(ModelNotFoundException::class); // vira 404 no navegador
-    $tela->call('deleteLine', $daAna->id)->assertForbidden();
-    expect(Entry::count())->toBe(2);
+    $tela->call('deleteLine', $daAna->id)->assertOk();
+    expect(Entry::count())->toBe(1);
 });
 
 it('marcar a fatura como paga e voltar; editar cartão abre o cadastro; excluir cartão volta para a lista', function () {
@@ -130,7 +130,7 @@ it('com poucas compras a busca não aparece', function () {
     Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09')->assertDontSeeHtml('data-testid="card-search"');
 });
 
-it('janela de excluir compras: mostra contagem, valor e o aviso do parceiro; exclui do mês e dá para desfazer', function () {
+it('janela de excluir compras: mostra contagem e valor de todas (inclusive do parceiro); exclui do mês e dá para desfazer', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     makeEntry($eliel, ['card_id' => $card->id, 'name' => 'A', 'amount_cents' => 1000]);
@@ -139,14 +139,14 @@ it('janela de excluir compras: mostra contagem, valor e o aviso do parceiro; exc
 
     $tela = Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09')
         ->assertSeeHtml('data-testid="open-clean"')->assertDontSeeHtml('data-testid="clean-dialog"')
-        ->call('openClean')->assertSeeHtml('data-testid="clean-dialog"')->assertSeeHtml('data-testid="clean-count">2<')->assertSee('R$ 30,00')
-        ->assertSeeHtml('data-testid="clean-others"');
+        ->call('openClean')->assertSeeHtml('data-testid="clean-dialog"')->assertSeeHtml('data-testid="clean-count">3<')->assertSee('R$ 35,00')
+        ->assertDontSeeHtml('data-testid="clean-others"');
 
-    $tela->call('cleanAll')->assertSee('2 compras excluídas (R$ 30,00)')->assertSeeHtml('data-testid="clean-undo"')->assertDontSee('>A<', false);
-    expect(Entry::where('owner_id', $eliel->id)->count())->toBe(0)->and(Entry::where('owner_id', $ana->id)->count())->toBe(1);
+    $tela->call('cleanAll')->assertSee('3 compras excluídas (R$ 35,00)')->assertSeeHtml('data-testid="clean-undo"');
+    expect(Entry::count())->toBe(0);
 
-    $tela->call('undoClean')->assertSee('2 compras restauradas')->assertDontSeeHtml('data-testid="clean-undo"');
-    expect(Entry::where('owner_id', $eliel->id)->count())->toBe(2);
+    $tela->call('undoClean')->assertSee('3 compras restauradas')->assertDontSeeHtml('data-testid="clean-undo"');
+    expect(Entry::count())->toBe(3);
 });
 
 it('escolher "todos os meses" liga o "parar parceladas e fixas" e exclui de todos os meses', function () {
@@ -162,11 +162,11 @@ it('escolher "todos os meses" liga o "parar parceladas e fixas" e exclui de todo
     expect(Entry::count())->toBe(0);
 });
 
-it('sem compras suas o botão de confirmar fica desativado; na visão "Par" o botão nem aparece', function () {
+it('com compras só do parceiro o botão de excluir conta as dele; na visão "Par" o botão nem aparece', function () {
     [$eliel, $ana] = makeCouple();
     $card = makeCard($eliel, 'Nubank');
     makeEntry($ana, ['card_id' => $card->id, 'name' => 'Da Ana']);
 
-    Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09')->call('openClean')->assertSeeHtml('data-testid="clean-count">0<')->assertSeeHtml('disabled');
+    Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09')->call('openClean')->assertSeeHtml('data-testid="clean-count">1<');
     Livewire::actingAs($eliel)->test(CardDetail::class, ['card' => $card])->set('month', '2026-09')->call('setView', 'par')->assertDontSeeHtml('data-testid="open-clean"');
 });

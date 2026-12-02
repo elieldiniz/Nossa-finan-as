@@ -30,7 +30,7 @@ class CardPurchaseCleaner
             'count' => $mine->count(),
             'total' => (int) $mine->sum('amount_cents'),
             'series' => $mine->whereNotNull('recurrence_id')->pluck('recurrence_id')->unique()->count(),
-            'others' => $this->scope($card, $month)->where('owner_id', '!=', $actor->id)->count(),
+            'others' => 0, // sem restrição de dono: as compras do parceiro também entram
         ];
     }
 
@@ -48,7 +48,7 @@ class CardPurchaseCleaner
             $undo = ['entries' => [], 'recurrences' => []];
 
             if ($stopSeries) {
-                $recurrences = Recurrence::query()->where('owner_id', $actor->id)->whereIn('id', $targets->pluck('recurrence_id')->filter()->unique())->get();
+                $recurrences = Recurrence::query()->whereIn('id', $targets->pluck('recurrence_id')->filter()->unique())->get();
 
                 foreach ($recurrences as $recurrence) {
                     // do mês aberto em diante (ou a série toda): some o que já foi gerado e a regra para de gerar
@@ -56,14 +56,14 @@ class CardPurchaseCleaner
                     $undo['recurrences'][$recurrence->id] = $recurrence->ends_on?->toDateString();
                     $recurrence->update(['ends_on' => $from->subMonth()->endOfMonth()->toDateString()]);
 
-                    foreach (Entry::query()->where('recurrence_id', $recurrence->id)->where('owner_id', $actor->id)->where('month', '>=', $from->toDateString())->get(['id']) as $later) {
+                    foreach (Entry::query()->where('recurrence_id', $recurrence->id)->where('month', '>=', $from->toDateString())->get(['id']) as $later) {
                         $undo['entries'][] = $later->id;
                     }
                 }
             }
 
             $ids = collect($undo['entries'])->merge($targets->pluck('id'))->unique()->values();
-            Entry::query()->whereIn('id', $ids)->where('owner_id', $actor->id)->delete();
+            Entry::query()->whereIn('id', $ids)->delete();
             $undo['entries'] = $ids->all();
 
             return ['deleted' => $ids->count(), 'total' => (int) Entry::withTrashed()->whereIn('id', $ids)->sum('amount_cents'), 'undo' => $undo];
@@ -144,12 +144,12 @@ class CardPurchaseCleaner
     /** Restaura o que foi excluído (e a data final das regras). Devolve quantas compras voltaram. */
     public function undo(User $actor, array $undo): int
     {
-        return DB::transaction(function () use ($actor, $undo) {
+        return DB::transaction(function () use ($undo) {
             foreach ($undo['recurrences'] ?? [] as $id => $oldEnd) {
-                Recurrence::query()->where('owner_id', $actor->id)->whereKey($id)->update(['ends_on' => $oldEnd]);
+                Recurrence::query()->whereKey($id)->update(['ends_on' => $oldEnd]);
             }
 
-            return Entry::onlyTrashed()->whereIn('id', $undo['entries'] ?? [])->where('owner_id', $actor->id)->restore();
+            return Entry::onlyTrashed()->whereIn('id', $undo['entries'] ?? [])->restore();
         });
     }
 
@@ -162,6 +162,6 @@ class CardPurchaseCleaner
 
     private function mine(User $actor, ?Card $card, ?CarbonImmutable $month): Builder
     {
-        return $this->scope($card, $month)->where('owner_id', $actor->id);
+        return $this->scope($card, $month);
     }
 }

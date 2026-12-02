@@ -189,13 +189,13 @@ it('editar um gasto do vale: muda nome, valor, categoria e data (liga gastos ant
     expect($g->name)->toBe('Supermercado')->and($g->amount_cents)->toBe(2550)->and($g->category_id)->toBe($mercado->id)->and(ValeSpend::count())->toBe(1);
 });
 
-it('cancelar a edição limpa o formulário; só o dono edita o gasto', function () {
+it('cancelar a edição limpa o formulário; o par também edita o gasto', function () {
     [$eliel, $ana] = makeCouple();
     $vale = makeVale($eliel, 100000);
     $gasto = gastoVale($eliel, $vale, '2026-09', 'Do Eliel', 1000, null);
 
     Livewire::actingAs($eliel)->test(ValePage::class)->set('month', '2026-09')->call('editSpend', $gasto->id)->call('cancelEdit')->assertSet('editingSpendId', null)->assertSet('spendName', '');
-    Livewire::actingAs($ana)->test(ValePage::class)->set('month', '2026-09')->call('editSpend', $gasto->id)->assertForbidden();
+    Livewire::actingAs($ana)->test(ValePage::class)->set('month', '2026-09')->call('editSpend', $gasto->id)->assertOk()->assertSet('editingSpendId', $gasto->id);
 });
 
 it('somar o vale no saldo é escolha de cada pessoa: desligado, o vale sai de Entradas, Saídas, Saldo, gastos por categoria, gráficos, relatório e metas', function () {

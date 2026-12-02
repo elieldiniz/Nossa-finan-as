@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Entry;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 
 it('quem é de fora do casal não lê nada nem altera', function () {
@@ -17,14 +16,12 @@ it('quem é de fora do casal não lê nada nem altera', function () {
     expect(Entry::count())->toBe(0);
 });
 
-it('o par não consegue editar nem apagar pelo caminho direto e o item fica idêntico', function () {
+it('o par pode editar e apagar o item do outro pelo caminho direto', function () {
     [$eliel, $ana] = makeCouple();
     $item = makeEntry($eliel, ['name' => 'Original', 'amount_cents' => 5000]);
-    $antes = $item->fresh()->toArray();
 
-    expect(fn () => Gate::forUser($ana)->authorize('update', $item))->toThrow(AuthorizationException::class)
-        ->and(fn () => Gate::forUser($ana)->authorize('delete', $item))->toThrow(AuthorizationException::class)
-        ->and($item->fresh()->toArray())->toBe($antes);
+    expect(Gate::forUser($ana)->allows('update', $item))->toBeTrue()
+        ->and(Gate::forUser($ana)->allows('delete', $item))->toBeTrue();
 });
 
 it('visitante é redirecionado ao login nas rotas de dados', function () {

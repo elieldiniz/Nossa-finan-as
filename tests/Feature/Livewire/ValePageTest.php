@@ -33,14 +33,14 @@ it('cada um tem o seu vale; o do par é somente leitura', function () {
         ->call('setView', 'par')->assertSee('R$ 2.000,00')->assertDontSee('Novo gasto pessoal');
 });
 
-it('o par não remove gasto do vale do outro', function () {
+it('o par remove gasto do vale do outro', function () {
     [$eliel, $ana] = makeCouple();
     $vale = makeVale($eliel);
     $gasto = new ValeSpend(['vale_id' => $vale->id, 'owner_id' => $eliel->id, 'name' => 'x', 'amount_cents' => 100, 'month' => '2026-09-01']);
     $gasto->couple_id = $eliel->couple_id;
     $gasto->saveQuietly();
 
-    Livewire::actingAs($ana)->test(ValePage::class)->call('removeSpend', $gasto->id)->assertForbidden();
+    Livewire::actingAs($ana)->test(ValePage::class)->call('removeSpend', $gasto->id)->assertOk();
 
-    expect(ValeSpend::count())->toBe(1);
+    expect(ValeSpend::count())->toBe(0);
 });

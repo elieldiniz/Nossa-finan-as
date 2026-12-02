@@ -47,14 +47,13 @@ it('o dono marca como pago e isso persiste', function () {
     expect($item->fresh()->paid)->toBeTrue();
 });
 
-it('o par não marca pago no item do outro: ação direta é recusada e o item fica igual', function () {
+it('o par marca pago no item do outro', function () {
     [$eliel, $ana] = makeCouple();
     $item = makeEntry($eliel);
 
-    Livewire::actingAs($ana)->test(StatementPage::class)->set('month', '2026-09')
-        ->call('togglePaid', $item->id)->assertForbidden();
+    Livewire::actingAs($ana)->test(StatementPage::class)->set('month', '2026-09')->call('togglePaid', $item->id)->assertOk();
 
-    expect($item->fresh()->paid)->toBeFalse();
+    expect($item->fresh()->paid)->toBeTrue();
 });
 
 it('na visão do par não dá para lançar rápido', function () {
