@@ -2,12 +2,12 @@
 
 use App\Livewire\More\MorePage;
 
-it('a barra de baixo tem os 5 itens: Início, Extrato, +, Cartões e Mais', function () {
+it('a barra de baixo tem os itens Início, Extrato, Cartões e Mais, e o botão + ao lado', function () {
     [$eliel] = makeCouple();
 
     $this->actingAs($eliel)->get(route('dashboard'))
         ->assertOk()
-        ->assertSeeInOrder(['Início', 'Extrato', 'aria-label="Lançar"', 'Cartões', 'Mais']);
+        ->assertSeeInOrder(['Início', 'Extrato', 'Cartões', 'Mais', 'aria-label="Lançar"']);
 });
 
 it('"Mais" abre os 9 itens e cada um leva a uma tela que responde', function () {

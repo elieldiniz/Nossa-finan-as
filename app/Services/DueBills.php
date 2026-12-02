@@ -114,4 +114,51 @@ class DueBills
             ];
         }, $items);
     }
+
+    /**
+     * O que há para pagar do mês visto, em ordem de data (sem data por último): saídas que não são de cartão lançadas
+     * no mês (com ou sem data de vencimento) e a fatura de cada cartão DESTE mês (paga no mês seguinte, no "vence dia").
+     * Serve ao Início: quem abre o mês que está pagando agora vê o que ainda falta, e o que já foi pago só entra na contagem.
+     * "overdue" = tem data, já passou e não foi paga; "days_left" = dias até a data (negativo = atrasada), nulo sem data.
+     *
+     * @return array<int, array{type: string, id: int, month: ?string, name: string, due: ?string, amount: int, paid: bool, owner_id: ?int, overdue: bool, days_left: ?int}>
+     */
+    public function pendingFor(CarbonImmutable $month, ViewContext $context, ?CarbonImmutable $today = null): array
+    {
+        $month = $month->startOfMonth();
+        $today = ($today ?? CarbonImmutable::now())->startOfDay();
+        $items = [];
+
+        foreach (Entry::query()->whereNull('card_id')->where('kind', Entry::SAIDA)->where('month', $month->toDateString())->get() as $entry) {
+            if ($context->applies($entry->owner_id)) {
+                $items[] = ['type' => 'entry', 'id' => $entry->id, 'month' => null, 'name' => $entry->name, 'due' => $entry->due_on?->toDateString(),
+                    'amount' => $entry->amount_cents, 'paid' => (bool) $entry->paid, 'owner_id' => $entry->owner_id];
+            }
+        }
+
+        foreach (Card::query()->get() as $card) {
+            $total = (int) Entry::query()->where('card_id', $card->id)->where('kind', Entry::SAIDA)->where('month', $month->toDateString())->get()
+                ->filter(fn (Entry $e) => $context->applies($e->owner_id))->sum('amount_cents');
+
+            if ($total <= 0) {
+                continue;
+            }
+
+            $dueMonth = $month->addMonth();
+            $items[] = ['type' => 'invoice', 'id' => $card->id, 'month' => $month->format('Y-m'), 'name' => 'Fatura '.$card->name,
+                'due' => $card->due_day ? $dueMonth->day(min($card->due_day, $dueMonth->daysInMonth))->toDateString() : null, 'amount' => $total, 'owner_id' => null,
+                'paid' => CardInvoice::query()->where('card_id', $card->id)->where('month', $month->toDateString())->where('paid', true)->exists()];
+        }
+
+        usort($items, fn ($a, $b) => [$a['due'] ?? '9999-12-31', $a['name']] <=> [$b['due'] ?? '9999-12-31', $b['name']]);
+
+        return array_map(function (array $i) use ($today) {
+            $due = $i['due'] ? CarbonImmutable::parse($i['due']) : null;
+
+            return $i + [
+                'overdue' => $due !== null && ! $i['paid'] && $due->lessThan($today),
+                'days_left' => $due ? (int) $today->diffInDays($due, false) : null,
+            ];
+        }, $items);
+    }
 }

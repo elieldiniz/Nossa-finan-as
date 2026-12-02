@@ -3,11 +3,11 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-ground font-sans text-ink antialiased">
+    <body class="nf-bg min-h-screen font-sans text-ink antialiased">
         <div class="lg:flex">
             <x-nav.sidebar />
 
-            <main class="min-w-0 flex-1 pb-28 lg:pb-12">
+            <main class="min-w-0 flex-1 pb-32 lg:pb-12">
                 <div class="mx-auto w-full max-w-md px-4 pt-6 lg:max-w-5xl lg:px-10 lg:pt-8">
                     {{ $slot }}
                 </div>

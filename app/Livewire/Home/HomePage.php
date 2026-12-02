@@ -73,9 +73,10 @@ class HomePage extends Component
             'summary' => $summary,
             'recent' => $rows->take(5),
             'byCategory' => $this->expensesByCategory($summary),
+            'incomeByCategory' => $this->incomeByCategory($summary),
             'goalAlert' => $this->goalAlert($summary),
             'owners' => User::where('couple_id', auth()->user()->couple_id)->pluck('name', 'id'),
-            'due' => app(DueBills::class)->forMonth($this->monthDate(), $this->context()),
+            'due' => app(DueBills::class)->pendingFor($this->monthDate(), $this->context()),
             'investing' => $this->investing($summary),
         ]);
     }
@@ -92,6 +93,20 @@ class HomePage extends Component
         foreach (auth()->user()->vale_in_balance ? $summary['vale']['spends'] : [] as $spend) { // o gasto do vale também é saída, na categoria escolhida
             $name = $spend['category'] ?? 'Vale alimentação';
             $byCategory[$name] = ($byCategory[$name] ?? 0) + $spend['amount'];
+        }
+
+        return $byCategory->sortDesc();
+    }
+
+    /** @return Collection<string, int> categoria => centavos recebidos/previstos no mês (inclui o vale quando ele entra no saldo) */
+    private function incomeByCategory(array $summary): Collection
+    {
+        $byCategory = $summary['entries']->where('kind', Entry::ENTRADA)
+            ->groupBy(fn (Entry $e) => $e->category?->name ?? 'Sem categoria')
+            ->map(fn ($group) => (int) $group->sum('amount_cents'));
+
+        if (auth()->user()->vale_in_balance && $summary['vale']['amount'] > 0) {
+            $byCategory['Vale alimentação'] = $summary['vale']['amount'];
         }
 
         return $byCategory->sortDesc();

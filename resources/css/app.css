@@ -93,6 +93,26 @@ select:focus[data-flux-control] {
     .nf-chip { @apply inline-flex min-h-10 items-center rounded-full border border-line bg-white px-4 text-sm font-bold text-muted; }
     .nf-chip-on { @apply border-ink bg-ink text-white; }
     .nf-row { @apply flex min-h-14 items-center gap-3 border-b border-ground py-2 last:border-0; }
+
+    /* Novo visual: fundo colorido, cabeçalho "aurora" e barra flutuante */
+    .nf-bg {
+        background-color: color-mix(in srgb, var(--color-brand-soft) 70%, white);
+        background-image:
+            radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--color-lime) 55%, transparent), transparent 70%),
+            radial-gradient(80% 35% at 0% 8%, color-mix(in srgb, var(--color-brand-light) 45%, transparent), transparent 70%),
+            linear-gradient(180deg, color-mix(in srgb, var(--color-brand-light) 22%, white) 0, color-mix(in srgb, var(--color-brand-soft) 80%, white) 520px);
+        background-attachment: fixed;
+    }
+    .nf-aurora {
+        @apply relative overflow-hidden rounded-[32px] text-white shadow-[0_18px_40px_color-mix(in_srgb,var(--color-brand-dark)_30%,transparent)];
+        background-color: var(--color-brand-dark);
+        background-image:
+            radial-gradient(70% 90% at 95% 0%, color-mix(in srgb, var(--color-lime) 65%, transparent), transparent 62%),
+            radial-gradient(80% 90% at 0% 10%, color-mix(in srgb, var(--color-brand-light) 75%, transparent), transparent 60%),
+            radial-gradient(90% 70% at 50% 120%, color-mix(in srgb, var(--color-brand-mid) 90%, transparent), transparent 70%);
+    }
+    .nf-glass { @apply rounded-2xl bg-white/14 backdrop-blur-sm; }
+    .nf-tile { @apply rounded-3xl bg-white/90 shadow-[0_1px_2px_rgba(18,33,28,.04),0_10px_28px_rgba(18,33,28,.07)] backdrop-blur; }
 }
 
 [x-cloak] { display: none !important; }

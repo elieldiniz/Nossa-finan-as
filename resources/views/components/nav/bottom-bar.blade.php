@@ -2,32 +2,24 @@
     $tabs = [
         ['dashboard', 'Início', 'home'],
         ['statement', 'Extrato', 'list'],
-        null,
         ['cards', 'Cartões', 'card'],
         ['more', 'Mais', 'dots'],
     ];
     $moreRoutes = ['more', 'people', 'vale', 'recurring', 'goals', 'report', 'import', 'categories', 'invite', 'charts'];
 @endphp
-<nav aria-label="Navegação" data-testid="bottom-bar"
-     class="fixed inset-x-0 bottom-0 z-40 flex h-[84px] items-start border-t border-line bg-white px-2 pt-1.5 lg:hidden">
-    @foreach ($tabs as $tab)
-        @if ($tab === null)
-            <div class="flex flex-1 justify-center">
-                <a href="{{ route('entry.create') }}" aria-label="Lançar" wire:navigate
-                   class="-mt-7 flex size-[58px] items-center justify-center rounded-full border-4 border-ground bg-brand text-white shadow-[0_10px_22px_color-mix(in_srgb,var(--color-brand)_40%,transparent)]">
-                    <x-nav.icon name="plus" class="size-7" />
-                </a>
-            </div>
-        @else
-            @php
-                [$route, $label, $icon] = $tab;
-                $current = $route === 'more' ? request()->routeIs($moreRoutes) : request()->routeIs($route);
-            @endphp
-            <a href="{{ route($route) }}" wire:navigate @if($current) aria-current="page" @endif
-               class="flex flex-1 flex-col items-center gap-0.5 pt-1.5 text-xs font-semibold {{ $current ? 'font-extrabold text-brand' : 'text-muted' }}">
-                <x-nav.icon :name="$icon" />
-                <span>{{ $label }}</span>
+<nav aria-label="Navegação" data-testid="bottom-bar" class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
+    <div class="pointer-events-auto flex flex-1 items-center justify-between rounded-full bg-ink/95 p-1.5 shadow-[0_14px_34px_rgba(0,0,0,.28)] backdrop-blur">
+        @foreach ($tabs as [$route, $label, $icon])
+            @php $current = $route === 'more' ? request()->routeIs($moreRoutes) : request()->routeIs($route); @endphp
+            <a href="{{ route($route) }}" wire:navigate @if($current) aria-current="page" @endif aria-label="{{ $label }}"
+               class="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-bold {{ $current ? 'bg-white/15 px-4 text-lime' : 'text-white/70' }}">
+                <x-nav.icon :name="$icon" class="size-5" />
+                @if ($current) <span>{{ $label }}</span> @endif
             </a>
-        @endif
-    @endforeach
+        @endforeach
+    </div>
+    <a href="{{ route('entry.create') }}" aria-label="Lançar" wire:navigate
+       class="pointer-events-auto flex size-[60px] shrink-0 items-center justify-center rounded-full bg-lime text-ink shadow-[0_14px_30px_rgba(0,0,0,.28)]">
+        <x-nav.icon name="plus" class="size-7" />
+    </a>
 </nav>

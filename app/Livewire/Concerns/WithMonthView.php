@@ -33,7 +33,16 @@ trait WithMonthView
 
         return ($date && $date->format('Y-m') === $this->month)
             ? $date
-            : CarbonImmutable::now()->startOfMonth();
+            : self::defaultMonth();
+    }
+
+    /**
+     * Mês que abre por padrão: o ANTERIOR ao calendário. O salário e as contas que o casal paga hoje são do mês que acabou
+     * (em dezembro, paga-se novembro), então o app já abre nele em vez do mês corrente.
+     */
+    public static function defaultMonth(): CarbonImmutable
+    {
+        return CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
     }
 
     public function previousMonth(): void

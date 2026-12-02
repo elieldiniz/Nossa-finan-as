@@ -90,7 +90,7 @@ it('o seletor de visão e a saudação usam só o primeiro nome', function () {
 
     expect($eliel->firstName())->toBe('Eliel');
 
-    Livewire::actingAs($eliel)->test(HomePage::class)->assertSee('Olá, Eliel')->assertDontSee('Olá, Eliel Diniz')
+    Livewire::actingAs($eliel)->test(HomePage::class)->assertSee(', Eliel')->assertDontSee(', Eliel Diniz')
         ->assertSeeHtml('>Eliel</button>')->assertSeeHtml('>Ana</button>')->assertDontSee('Ana Claudia Souza');
 });
 
